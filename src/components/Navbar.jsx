@@ -1,0 +1,85 @@
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { Heart, Wallet, Menu, X, User } from 'lucide-react';
+import { connectWallet } from '../services/web3Service';
+import { db } from '../services/db';
+
+const Navbar = () => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [wallet, setWallet] = useState(null);
+    const [user, setUser] = useState(null);
+
+    useEffect(() => {
+        // Check if user is registered in "session"
+        db.getDonor().then(setUser);
+    }, []);
+
+    const handleConnect = async () => {
+        const result = await connectWallet();
+        if (result.connected) {
+            setWallet(result.address);
+        }
+    };
+
+    return (
+        <nav className="navbar" style={{
+            padding: '1rem 2rem',
+            background: 'rgba(255, 255, 255, 0.8)',
+            backdropFilter: 'blur(10px)',
+            position: 'sticky',
+            top: 0,
+            zIndex: 100,
+            borderBottom: '1px solid var(--color-border)'
+        }}>
+            <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--color-primary)' }}>
+                    <Heart fill="var(--color-primary)" /> Madad Saathi
+                </Link>
+
+                {/* Desktop Menu */}
+                <div className="desktop-menu" style={{ display: 'flex', gap: '2rem', alignItems: 'center' }}>
+                    {user ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--color-primary-dark)', fontWeight: 600 }}>
+                                <User size={18} /> {user.name}
+                            </div>
+                            <button
+                                onClick={() => {
+                                    db.logout().then(() => {
+                                        setUser(null);
+                                        window.location.href = '/'; // Hardware refresh to clear any other state
+                                    });
+                                }}
+                                className="btn"
+                                style={{ padding: '0.25rem 0.75rem', fontSize: '0.8rem', border: '1px solid currentColor' }}
+                            >
+                                Logout
+                            </button>
+                        </div>
+                    ) : (
+                        <div style={{ display: 'flex', gap: '1rem' }}>
+                            <Link to="/donor/login" style={{ fontWeight: 500 }}>Login</Link>
+                            <Link to="/register" style={{ fontWeight: 500 }}>Register</Link>
+                            <span style={{ color: 'var(--color-border)' }}>|</span>
+                            <Link to="/ngo/login" style={{ fontWeight: 500 }}>NGO Login</Link>
+                        </div>
+                    )}
+
+                    <button
+                        onClick={handleConnect}
+                        className="btn btn-primary"
+                        style={{ fontSize: '0.9rem', padding: '0.5rem 1.25rem' }}
+                    >
+                        {wallet ? (
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <Wallet size={16} /> {wallet.substring(0, 6)}...
+                            </span>
+                        ) : 'Connect Wallet'}
+                    </button>
+                </div>
+            </div>
+        </nav>
+    );
+};
+
+export default Navbar;
