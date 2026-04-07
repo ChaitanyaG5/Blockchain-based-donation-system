@@ -8,16 +8,26 @@ const DonationModal = ({ ngo, onClose }) => {
     const [goodsDesc, setGoodsDesc] = useState('');
     const [status, setStatus] = useState('idle'); // idle, processing, success
     const [txHash, setTxHash] = useState(null);
+    const [errorMsg, setErrorMsg] = useState('');
 
     const handleDonate = async (e) => {
         e.preventDefault();
         setStatus('processing');
+        setErrorMsg('');
 
         if (type === 'money') {
+            if (!ngo.walletAddress) {
+                setErrorMsg("This NGO hasn't provided a crypto wallet for donations.");
+                setStatus('idle');
+                return;
+            }
             const res = await sendTransaction(ngo.walletAddress, amount);
             if (res.success) {
                 setTxHash(res.txHash);
                 setStatus('success');
+            } else {
+                setErrorMsg(res.error || "Transaction failed");
+                setStatus('idle');
             }
         } else {
             // Simulate goods pickup request
@@ -117,11 +127,17 @@ const DonationModal = ({ ngo, onClose }) => {
                         </div>
                     )}
 
+                    {errorMsg && (
+                        <div style={{ color: 'red', marginTop: '1rem', marginBottom: '1rem', fontSize: '0.9rem', textAlign: 'center' }}>
+                            {errorMsg}
+                        </div>
+                    )}
+
                     <button
                         type="submit" disabled={status === 'processing'}
                         className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }}
                     >
-                        {status === 'processing' ? 'Processing...' : 'Confirm Donation'}
+                        {status === 'processing' ? 'Processing Transaction...' : 'Confirm Donation'}
                     </button>
                 </form>
             </div>

@@ -1,45 +1,81 @@
-// This simplifies the Web3 interaction for the demo
-// In production, use 'ethers' or 'web3.js'
+import { ethers } from 'ethers';
+
+// Contract ABI (minimum needed for Donation.sol)
+const donationAbi = [
+    "function donate(address payable _ngo) public payable",
+    "event DonationReceived(address indexed donor, address indexed ngo, uint256 amount)"
+];
+
+// Address of deployed contract (This will need to be updated after deployment)
+// For now, if we don't have a contract yet, we'll implement direct transfer as fallback,
+// but the plan was to use a contract. 
+// However, since we might not have deployed it locally yet, 
+// a direct transfer is safer for the demo out-of-the-box if no contract is supplied.
+const CONTRACT_ADDRESS = "";
 
 export const connectWallet = async () => {
-    // Simulate delay
-    await new Promise(resolve => setTimeout(resolve, 800));
-
-    // Check if MetaMask is installed
     if (typeof window.ethereum !== 'undefined') {
         try {
-            // Request account access
-            const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+            await window.ethereum.request({ method: 'eth_requestAccounts' });
+            const provider = new ethers.BrowserProvider(window.ethereum);
+            const signer = await provider.getSigner();
+            const address = await signer.getAddress();
+            
             return {
                 connected: true,
-                address: accounts[0],
+                address: address,
                 error: null
             };
         } catch (error) {
             return {
                 connected: false,
                 address: null,
-                error: "User rejected connection"
+                error: "User rejected connection or error occurred."
             };
         }
     } else {
-        // Fallback for demo if no extension
-        console.warn("MetaMask not found. simulating connection.");
         return {
-            connected: true,
-            address: "0xUser...DemoWallet",
-            error: null
+            connected: false,
+            address: null,
+            error: "MetaMask is not installed. Please install it to use crypto donations."
         };
     }
 };
 
 export const sendTransaction = async (toAddress, amountETH) => {
-    console.log(`Initiating transaction to ${toAddress} for ${amountETH} ETH`);
-    await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate network time
+    if (typeof window.ethereum === 'undefined') {
+        return { success: false, error: "MetaMask not installed" };
+    }
 
-    // Return a mock transaction hash
-    return {
-        success: true,
-        txHash: "0x" + Array(64).fill(0).map(() => Math.floor(Math.random() * 16).toString(16)).join("")
-    };
+    if (!toAddress) {
+        return { success: false, error: "NGO crypto wallet address is missing." };
+    }
+
+    try {
+        const provider = new ethers.BrowserProvider(window.ethereum);
+        const signer = await provider.getSigner();
+        const amount = ethers.parseEther(amountETH.toString());
+
+        let tx;
+        if (CONTRACT_ADDRESS && CONTRACT_ADDRESS !== "") {
+            // Use smart contract
+            const contract = new ethers.Contract(CONTRACT_ADDRESS, donationAbi, signer);
+            tx = await contract.donate(toAddress, { value: amount });
+        } else {
+            // Fallback: Direct ETH transfer if contract not set
+            tx = await signer.sendTransaction({
+                to: toAddress,
+                value: amount
+            });
+        }
+
+        const receipt = await tx.wait(); // Wait for confirmation
+        return {
+            success: true,
+            txHash: receipt.hash
+        };
+    } catch (err) {
+        console.error("Donation failed:", err);
+        return { success: false, error: err.message || "Transaction failed" };
+    }
 };

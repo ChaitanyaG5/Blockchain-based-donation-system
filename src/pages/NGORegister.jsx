@@ -12,7 +12,8 @@ const NGORegister = () => {
         phone: '',
         address: '',
         mission: '',
-        category: 'education'
+        category: 'education',
+        walletAddress: ''
     });
     const [documents, setDocuments] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -62,6 +63,9 @@ const NGORegister = () => {
         formDataToSend.append('address', formData.address);
         formDataToSend.append('mission', formData.mission);
         formDataToSend.append('category', formData.category);
+        if (formData.walletAddress) {
+            formDataToSend.append('walletAddress', formData.walletAddress);
+        }
 
         documents.forEach(doc => {
             formDataToSend.append('documents', doc.file);
@@ -143,6 +147,15 @@ const NGORegister = () => {
                             type="password" name="password" className="input" required
                             value={formData.password} onChange={handleChange}
                             placeholder="Create a password"
+                        />
+                    </div>
+
+                    <div className="form-group">
+                        <label className="label">Crypto Wallet Address (Optional)</label>
+                        <input
+                            type="text" name="walletAddress" className="input"
+                            value={formData.walletAddress} onChange={handleChange}
+                            placeholder="e.g., 0x123...abc (for receiving crypto donations)"
                         />
                     </div>
 
