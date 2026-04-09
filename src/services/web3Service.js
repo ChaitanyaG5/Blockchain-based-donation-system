@@ -1,9 +1,11 @@
 import { ethers } from 'ethers';
 
-// Contract ABI (minimum needed for Donation.sol)
+// Contract ABI (updated for logging fiat donations)
 const donationAbi = [
     "function donate(address payable _ngo) public payable",
-    "event DonationReceived(address indexed donor, address indexed ngo, uint256 amount)"
+    "function logDonation(address _ngo, uint256 _amount, string memory _paymentMethod, string memory _description) public",
+    "event DonationReceived(address indexed donor, address indexed ngo, uint256 amount, string paymentMethod, string description)",
+    "event FiatDonationLogged(address indexed donor, address indexed ngo, uint256 amount, string paymentMethod, string description, uint256 timestamp)"
 ];
 
 // Address of deployed contract (This will need to be updated after deployment)
@@ -20,7 +22,7 @@ export const connectWallet = async () => {
             const provider = new ethers.BrowserProvider(window.ethereum);
             const signer = await provider.getSigner();
             const address = await signer.getAddress();
-            
+
             return {
                 connected: true,
                 address: address,

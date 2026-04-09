@@ -17,6 +17,8 @@ const generateToken = (id, role) => {
 export const registerDonor = asyncHandler(async (req, res) => {
     const { name, email, password, phone, address } = req.body;
 
+    console.log('Register donor called with:', { name, email, phone, address: address ? 'provided' : 'not provided' });
+
     if (!name || !email || !password || !phone) {
         res.status(400);
         throw new Error('Please add all fields');
@@ -26,6 +28,7 @@ export const registerDonor = asyncHandler(async (req, res) => {
 
     // Check if user exists
     const userExists = await Donor.findOne({ email });
+    console.log('User exists check:', userExists ? 'User exists' : 'User does not exist');
     if (userExists) {
         res.status(400);
         throw new Error('User already exists');
@@ -43,6 +46,8 @@ export const registerDonor = asyncHandler(async (req, res) => {
         phone,
         address
     });
+
+    console.log('Donor created:', donor ? 'Success' : 'Failed', donor);
 
     if (donor) {
         res.status(201).json({

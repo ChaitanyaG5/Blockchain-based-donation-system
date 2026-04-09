@@ -8,6 +8,10 @@ import NGOList from './pages/NGOList';
 import NGORegister from './pages/NGORegister';
 import NGOLogin from './pages/NGOLogin';
 import DonorLogin from './pages/DonorLogin';
+import Explorer from './pages/Explorer';
+import AdminLogin from './pages/AdminLogin';
+import AdminDashboard from './pages/AdminDashboard';
+import DonorHistory from './pages/DonorHistory';
 
 function App() {
     return (
@@ -22,6 +26,10 @@ function App() {
                         <Route path="/ngos" element={<NGOList />} />
                         <Route path="/ngo/register" element={<NGORegister />} />
                         <Route path="/ngo/login" element={<NGOLogin />} />
+                        <Route path="/explorer" element={<Explorer />} />
+                        <Route path="/donor/history" element={<DonorHistory />} />
+                        <Route path="/admin/login" element={<AdminLogin />} />
+                        <Route path="/admin/dashboard" element={<AdminDashboard />} />
                     </Routes>
                 </main>
                 <footer style={{ textAlign: 'center', padding: '2rem', color: 'var(--color-text-muted)', marginTop: '4rem' }}>

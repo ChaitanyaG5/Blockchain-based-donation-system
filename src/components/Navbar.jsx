@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, Wallet, Menu, X, User } from 'lucide-react';
+import { Heart, Wallet, Menu, X, User, Database } from 'lucide-react';
 import { connectWallet } from '../services/web3Service';
 import { db } from '../services/db';
 
@@ -40,6 +40,7 @@ const Navbar = () => {
                 <div className="desktop-menu" style={{ display: 'flex', gap: '2rem', alignItems: 'center' }}>
                     {user ? (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                            <Link to="/donor/history" style={{ fontWeight: 500, color: 'var(--color-primary)' }}>Transaction History</Link>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--color-primary-dark)', fontWeight: 600 }}>
                                 <User size={18} /> {user.name}
                             </div>
@@ -57,11 +58,17 @@ const Navbar = () => {
                             </button>
                         </div>
                     ) : (
-                        <div style={{ display: 'flex', gap: '1rem' }}>
+                        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                            <Link to="/explorer" style={{ fontWeight: 500, color: 'var(--color-primary)', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                                <Database size={16} /> Ledger
+                            </Link>
+                            <span style={{ color: 'var(--color-border)' }}>|</span>
                             <Link to="/donor/login" style={{ fontWeight: 500 }}>Login</Link>
                             <Link to="/register" style={{ fontWeight: 500 }}>Register</Link>
                             <span style={{ color: 'var(--color-border)' }}>|</span>
                             <Link to="/ngo/login" style={{ fontWeight: 500 }}>NGO Login</Link>
+                            <span style={{ color: 'var(--color-border)' }}>|</span>
+                            <Link to="/admin/login" style={{ fontWeight: 500 }}>Admin</Link>
                         </div>
                     )}
 

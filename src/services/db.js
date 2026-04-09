@@ -102,6 +102,54 @@ export const db = {
         }
     },
 
+    logTransaction: async (txData) => {
+        try {
+            const response = await fetch('http://localhost:5000/api/transactions/log', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(txData),
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                return { data: null, error: data.message || 'Transaction logging failed' };
+            }
+            return { data, error: null };
+        } catch (error) {
+            return { data: null, error: error.message };
+        }
+    },
+
+    getTransactions: async () => {
+        try {
+            const response = await fetch('http://localhost:5000/api/transactions');
+            const data = await response.json();
+            if (!response.ok) {
+                return { data: [], error: data.message || 'Failed to fetch transactions' };
+            }
+            return { data, error: null };
+        } catch (error) {
+            return { data: [], error: error.message };
+        }
+    },
+
+    getDonorTransactions: async (donorEmailOrId) => {
+        try {
+            const endpoint = donorEmailOrId.includes('@')
+                ? `http://localhost:5000/api/transactions/user/email/${encodeURIComponent(donorEmailOrId)}`
+                : `http://localhost:5000/api/transactions/user/${donorEmailOrId}`;
+            const response = await fetch(endpoint);
+            const data = await response.json();
+            if (!response.ok) {
+                return { data: [], error: data.message || 'Failed to fetch donor transactions' };
+            }
+            return { data, error: null };
+        } catch (error) {
+            return { data: [], error: error.message };
+        }
+    },
+
     logout: async () => {
         localStorage.removeItem('user');
         return { success: true };
