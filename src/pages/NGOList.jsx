@@ -21,6 +21,7 @@ const NGOList = () => {
     const [selectedNGO, setSelectedNGO] = useState(null);
     const [mapInstance, setMapInstance] = useState(null);
     const [places, setPlaces] = useState([]);
+    const [dbNGOs, setDbNGOs] = useState([]); // DB NGOs always stored separately
     const [isLoading, setIsLoading] = useState(false);
     const [usingMockData, setUsingMockData] = useState(false);
     const [apiError, setApiError] = useState(null);
@@ -47,10 +48,16 @@ const NGOList = () => {
     const searchPlaces = useCallback(() => {
         if (!mapInstance || !window.google) return;
 
-        // If no API key, fallback to mock data immediately
+        // If no API key, fallback — but prefer DB NGOs over mock
         if (!import.meta.env.VITE_GOOGLE_MAPS_API_KEY) {
-            setUsingMockData(true);
-            setPlaces(mockNgos);
+            if (dbNGOs.length > 0) {
+                // DB data takes priority over mock data
+                setPlaces(dbNGOs);
+                setUsingMockData(false);
+            } else {
+                setUsingMockData(true);
+                setPlaces(mockNgos);
+            }
             return;
         }
 
@@ -74,13 +81,13 @@ const NGOList = () => {
                     name: place.name,
                     category: category !== 'all' ? category : 'General',
                     description: place.vicinity || 'No description available.',
-                    image: place.photos?.[0]?.getUrl() || 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&q=80&w=500', // Placeholder if no photo
+                    image: place.photos?.[0]?.getUrl() || 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&q=80&w=500',
                     location: {
                         lat: place.geometry.location.lat(),
                         lng: place.geometry.location.lng(),
                         address: place.vicinity
                     },
-                    trustScore: 85 + Math.floor(Math.random() * 15), // Mock trust score for now
+                    trustScore: 85 + Math.floor(Math.random() * 15),
                     geometry: place.geometry
                 }));
                 setPlaces(transformedPlaces);
@@ -88,17 +95,21 @@ const NGOList = () => {
             } else {
                 console.warn('Google Places API Error or No Results:', status);
                 setApiError(status);
-                // Fallback to mock data if ZERO_RESULTS or API error
-                setUsingMockData(true);
-                // Filter mock data locally
-                const filteredMock = mockNgos.filter(n =>
-                    (n.name.toLowerCase().includes(searchTerm.toLowerCase()) || n.description.toLowerCase().includes(searchTerm.toLowerCase())) &&
-                    (category === 'all' || n.category === category)
-                );
-                setPlaces(filteredMock);
+                // Prefer real DB data over mock on fallback
+                if (dbNGOs.length > 0) {
+                    setPlaces(dbNGOs);
+                    setUsingMockData(false);
+                } else {
+                    setUsingMockData(true);
+                    const filteredMock = mockNgos.filter(n =>
+                        (n.name.toLowerCase().includes(searchTerm.toLowerCase()) || n.description.toLowerCase().includes(searchTerm.toLowerCase())) &&
+                        (category === 'all' || n.category === category)
+                    );
+                    setPlaces(filteredMock);
+                }
             }
         });
-    }, [mapInstance, searchTerm, category, radius, userLocation]);
+    }, [mapInstance, searchTerm, category, radius, userLocation, dbNGOs]);
 
     // Trigger search when dependencies change
     useEffect(() => {
@@ -107,38 +118,37 @@ const NGOList = () => {
             if (isLoaded) {
                 searchPlaces();
             } else if (loadError || !import.meta.env.VITE_GOOGLE_MAPS_API_KEY) {
-                // If Maps API fails to load or no key, use mock data
-                setUsingMockData(true);
-                setPlaces(mockNgos);
+                // Prefer DB data; only fall back to mock if DB is also empty
+                if (dbNGOs.length > 0) {
+                    setPlaces(dbNGOs);
+                    setUsingMockData(false);
+                } else {
+                    setUsingMockData(true);
+                    setPlaces(mockNgos);
+                }
             }
         }, 500);
 
         return () => clearTimeout(timeoutId);
-        return () => clearTimeout(timeoutId);
-    }, [searchPlaces, isLoaded, loadError]);
+    }, [searchPlaces, isLoaded, loadError, dbNGOs]);
 
 
-    // Fetch from DB if no Google Maps API or as hybrid approach
+    // Fetch registered NGOs from DB — always takes priority over mock data
     useEffect(() => {
         const fetchNGOs = async () => {
-            // Only fetch if we aren't already searching via Google Maps or if we want to mix data
-            // For this fix, let's prefer DB data if Google Maps fails or returns nothing relevant?
-            // Or simply load DB data initially.
-
             setIsLoading(true);
             const { data, error } = await db.getAllNGOs();
 
             if (data && data.length > 0) {
                 // Transform DB data to match frontend structure
-                const dbNgos = data.map(ngo => ({
+                const transformed = data.map(ngo => ({
                     id: ngo._id,
                     name: ngo.name,
                     category: ngo.category,
                     description: ngo.mission,
-                    // Check if 'documents' has images or use placeholder
                     image: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&q=80&w=500',
                     location: {
-                        lat: userLocation.lat + (Math.random() - 0.5) * 0.05, // Randomize slightly around user as we don't have geocoding yet
+                        lat: userLocation.lat + (Math.random() - 0.5) * 0.05,
                         lng: userLocation.lng + (Math.random() - 0.5) * 0.05,
                         address: ngo.address
                     },
@@ -147,25 +157,18 @@ const NGOList = () => {
                     phone: ngo.phone
                 }));
 
-                // Combine or override? Let's override for now if we are in "empty site" scenario
-                if (!import.meta.env.VITE_GOOGLE_MAPS_API_KEY) {
-                    setPlaces(dbNgos);
-                    setUsingMockData(false);
-                } else {
-                    // If we have maps, maybe we just append or use these? 
-                    // For now, let's just log them or set them if places is empty?
-                    // Let's set them if places is mock data
-                    if (usingMockData) {
-                        setPlaces(dbNgos);
-                        setUsingMockData(false);
-                    }
-                }
+                // Always store DB NGOs – they override mock data everywhere
+                setDbNGOs(transformed);
+                setPlaces(transformed);
+                setUsingMockData(false);
+            } else if (error) {
+                console.warn('Failed to fetch NGOs from DB:', error);
             }
             setIsLoading(false);
         };
 
         fetchNGOs();
-    }, [userLocation]); // Re-run if user location changes (for mock coordinates)
+    }, [userLocation]);
 
 
     const handleMarkerClick = useCallback((ngo) => {

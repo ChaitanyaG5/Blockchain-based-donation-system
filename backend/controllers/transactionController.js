@@ -1,6 +1,7 @@
 import asyncHandler from 'express-async-handler';
-import crypto from 'crypto';
 import Transaction from '../models/Transaction.js';
+import NGO from '../models/NGO.js';
+import { logDonationOnChain } from '../utils/blockchain.js';
 
 // @desc    Log a new transaction
 // @route   POST /api/transactions/log
@@ -22,7 +23,17 @@ export const logTransaction = asyncHandler(async (req, res) => {
         throw new Error('Missing required transaction information');
     }
 
-    const txHash = `0x${crypto.randomBytes(16).toString('hex')}`;
+    // Fetch NGO to get wallet address if available
+    const ngo = await NGO.findById(ngoId).catch(() => null);
+    const ngoWallet = ngo ? ngo.walletAddress : null;
+
+    // Log on real blockchain
+    const txHash = await logDonationOnChain(
+        ngoWallet,
+        amount,
+        paymentMethod,
+        description || `Donation to ${ngoName}`
+    );
 
     const transaction = await Transaction.create({
         donorId,

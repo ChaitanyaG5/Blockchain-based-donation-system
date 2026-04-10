@@ -26,15 +26,13 @@ const NGOLogin = () => {
 
             if (result.error) {
                 setError(result.error);
+                setLoading(false);
             } else {
-                // Login successful
-                // For demo, we just alert. Real app would set auth context
-                alert(`Welcome back, ${result.data.name}!`);
-                navigate('/ngos'); // Redirect to dashboard or list
+                // Login successful - redirect immediately
+                navigate('/ngo/dashboard');
             }
         } catch (err) {
             setError("Login failed. Please try again.");
-        } finally {
             setLoading(false);
         }
     };

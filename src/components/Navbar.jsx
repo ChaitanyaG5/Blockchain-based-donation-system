@@ -10,8 +10,33 @@ const Navbar = () => {
     const [user, setUser] = useState(null);
 
     useEffect(() => {
-        // Check if user is registered in "session"
-        db.getDonor().then(setUser);
+        // Check if user (donor or NGO) is logged in
+        const storedUser = localStorage.getItem('user');
+        if (storedUser) {
+            try {
+                const userData = JSON.parse(storedUser);
+                setUser(userData);
+            } catch (e) {
+                setUser(null);
+            }
+        }
+
+        // Listen for storage changes (logout from other tabs/windows)
+        const handleStorageChange = () => {
+            const storedUser = localStorage.getItem('user');
+            if (storedUser) {
+                try {
+                    setUser(JSON.parse(storedUser));
+                } catch (e) {
+                    setUser(null);
+                }
+            } else {
+                setUser(null);
+            }
+        };
+
+        window.addEventListener('storage', handleStorageChange);
+        return () => window.removeEventListener('storage', handleStorageChange);
     }, []);
 
     const handleConnect = async () => {
@@ -40,16 +65,20 @@ const Navbar = () => {
                 <div className="desktop-menu" style={{ display: 'flex', gap: '2rem', alignItems: 'center' }}>
                     {user ? (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                            <Link to="/donor/history" style={{ fontWeight: 500, color: 'var(--color-primary)' }}>Transaction History</Link>
+                            {user.role === 'donor' && (
+                                <Link to="/donor/history" style={{ fontWeight: 500, color: 'var(--color-primary)' }}>Transaction History</Link>
+                            )}
+                            {user.role === 'ngo' && (
+                                <Link to="/ngo/dashboard" style={{ fontWeight: 500, color: 'var(--color-primary)' }}>Dashboard</Link>
+                            )}
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--color-primary-dark)', fontWeight: 600 }}>
                                 <User size={18} /> {user.name}
                             </div>
                             <button
                                 onClick={() => {
-                                    db.logout().then(() => {
-                                        setUser(null);
-                                        window.location.href = '/'; // Hardware refresh to clear any other state
-                                    });
+                                    localStorage.removeItem('user');
+                                    setUser(null);
+                                    window.location.href = '/'; // Redirect to home after logout
                                 }}
                                 className="btn"
                                 style={{ padding: '0.25rem 0.75rem', fontSize: '0.8rem', border: '1px solid currentColor' }}

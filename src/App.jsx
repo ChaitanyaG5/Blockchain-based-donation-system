@@ -7,6 +7,7 @@ import Register from './pages/Register';
 import NGOList from './pages/NGOList';
 import NGORegister from './pages/NGORegister';
 import NGOLogin from './pages/NGOLogin';
+import NGODashboard from './pages/NGODashboard';
 import DonorLogin from './pages/DonorLogin';
 import Explorer from './pages/Explorer';
 import AdminLogin from './pages/AdminLogin';
@@ -26,6 +27,7 @@ function App() {
                         <Route path="/ngos" element={<NGOList />} />
                         <Route path="/ngo/register" element={<NGORegister />} />
                         <Route path="/ngo/login" element={<NGOLogin />} />
+                        <Route path="/ngo/dashboard" element={<NGODashboard />} />
                         <Route path="/explorer" element={<Explorer />} />
                         <Route path="/donor/history" element={<DonorHistory />} />
                         <Route path="/admin/login" element={<AdminLogin />} />

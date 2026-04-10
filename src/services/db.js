@@ -83,6 +83,8 @@ export const db = {
             if (!response.ok) {
                 return { data: null, error: data.message || 'Login failed' };
             }
+            // Save user to localStorage
+            localStorage.setItem('user', JSON.stringify(data));
             return { data, error: null };
         } catch (error) {
             return { data: null, error: error.message };
